@@ -1,0 +1,1069 @@
+{% extends 'base.html' %}
+
+{% block title %}Peminjaman{% endblock %}
+
+{% block page_title %}Peminjaman{% endblock %}
+
+{% block content %}
+
+
+<!-- HEADER HALAMAN -->
+
+<div class="page-header">
+
+    <div class="dashboard-heading">
+
+        <h2>Peminjaman Barang</h2>
+
+        <p>
+            Kelola transaksi peminjaman dan pengembalian
+            alat praktikum mahasiswa.
+        </p>
+
+    </div>
+
+    <button
+        type="button"
+        class="btn btn-primary"
+        onclick="bukaTambahPeminjaman()">
+
+        <i data-lucide="plus"></i>
+
+        Tambah Peminjaman
+
+    </button>
+
+</div>
+
+
+<!-- RINGKASAN TRANSAKSI -->
+
+<div class="inventory-summary">
+
+    <div class="inventory-item">
+
+        <span>Total Transaksi</span>
+
+        <h3>{{ total_peminjaman }}</h3>
+
+    </div>
+
+    <div class="inventory-item">
+
+        <span>Sedang Dipinjam</span>
+
+        <h3 class="text-blue">
+
+            {{ total_dipinjam }}
+
+        </h3>
+
+    </div>
+
+    <div class="inventory-item">
+
+        <span>Dikembalikan</span>
+
+        <h3 class="text-green">
+
+            {{ total_dikembalikan }}
+
+        </h3>
+
+    </div>
+
+    <div class="inventory-item">
+
+        <span>Terlambat</span>
+
+        <h3 class="text-red">
+
+            {{ total_terlambat }}
+
+        </h3>
+
+    </div>
+
+</div>
+
+
+<!-- TABEL PEMINJAMAN -->
+
+<div class="table-card">
+
+    <div class="table-header">
+
+        <div>
+
+            <h3>Riwayat Peminjaman</h3>
+
+            <p>
+                Daftar transaksi peminjaman alat praktikum.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- SEARCH DAN FILTER -->
+
+    <div class="table-toolbar">
+
+        <div class="search-box">
+
+            <i data-lucide="search"></i>
+
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="Cari ID, mahasiswa atau barang..."
+                aria-label="Cari transaksi">
+
+        </div>
+
+
+        <div class="filter-group">
+
+            <select
+                id="filterSelect"
+                class="filter-select"
+                aria-label="Filter status">
+
+                <option value="">
+                    Semua Status
+                </option>
+
+                <option value="Dipinjam">
+                    Dipinjam
+                </option>
+
+                <option value="Dikembalikan">
+                    Dikembalikan
+                </option>
+
+            </select>
+
+        </div>
+
+    </div>
+
+
+    <!-- ISI TABEL -->
+
+    <div class="table-responsive">
+
+        <table class="data-table" id="dataTable">
+
+            <thead>
+
+                <tr>
+
+                    <th>ID</th>
+                    <th>Mahasiswa</th>
+                    <th>Barang</th>
+                    <th>Jumlah</th>
+                    <th>Tgl. Pinjam</th>
+                    <th>Jatuh Tempo</th>
+                    <th>Tgl. Kembali</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for item in peminjaman %}
+
+                <tr data-filter="{{ item.status }}">
+
+                    <td>
+
+                        <span class="transaction-id">
+
+                            {{ item.id_pinjam }}
+
+                        </span>
+
+                    </td>
+
+
+                    <!-- MAHASISWA -->
+
+                    <td>
+
+                        <div class="barang-info">
+
+                            <span class="barang-name">
+
+                                {{ item.nama_mahasiswa }}
+
+                            </span>
+
+                            <span class="barang-model">
+
+                                {{ item.nim }}
+
+                            </span>
+
+                        </div>
+
+                    </td>
+
+
+                    <!-- BARANG -->
+
+                    <td>
+
+                        <div class="barang-info">
+
+                            <span class="barang-name">
+
+                                {{ item.nama_barang }}
+
+                            </span>
+
+                            <span class="barang-model">
+
+                                {{ item.kode }}
+
+                            </span>
+
+                        </div>
+
+                    </td>
+
+
+                    <td>{{ item.jumlah }} unit</td>
+
+
+                    <td>
+
+                        {{ item.tanggal_pinjam }}
+
+                    </td>
+
+
+                    <!-- JATUH TEMPO -->
+
+                    <td>
+
+                        <div class="barang-info">
+
+                            <span>
+
+                                {{ item.jatuh_tempo }}
+
+                            </span>
+
+                            {% if item.terlambat %}
+
+                            <span class="late-label">
+
+                                Terlambat
+
+                            </span>
+
+                            {% endif %}
+
+                        </div>
+
+                    </td>
+
+
+                    <!-- TANGGAL KEMBALI -->
+
+                    <td>
+
+                        {{ item.tanggal_kembali or "-" }}
+
+                    </td>
+
+
+                    <!-- STATUS -->
+
+                    <td>
+
+                        {% if item.status == "Dipinjam" %}
+
+                        <span class="badge badge-warning">
+
+                            Dipinjam
+
+                        </span>
+
+                        {% else %}
+
+                        <span class="badge badge-success">
+
+                            Dikembalikan
+
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <!-- TOMBOL AKSI -->
+
+                    <td>
+
+                        <div class="action-buttons">
+
+                            {% if item.status == "Dipinjam" %}
+
+
+                            <!-- PENGEMBALIAN -->
+
+                            <form
+                                action="{{ url_for('kembalikan_barang', id=item._id) }}"
+                                method="POST"
+                                class="return-form">
+
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token }}">
+
+                                <button
+                                    type="submit"
+                                    class="btn-return"
+                                    title="Kembalikan barang">
+
+                                    <i data-lucide="undo-2"></i>
+
+                                    Kembalikan
+
+                                </button>
+
+                            </form>
+
+
+                            <!-- EDIT -->
+
+                            <button
+                                type="button"
+                                class="btn-icon edit"
+                                title="Edit peminjaman"
+                                aria-label="Edit peminjaman"
+                                data-id="{{ item._id }}"
+                                data-nim="{{ item.nim }}"
+                                data-kode="{{ item.kode }}"
+                                data-jumlah="{{ item.jumlah }}"
+                                data-tanggal="{{ item.tanggal_pinjam }}"
+                                onclick="bukaEditPeminjaman(this)">
+
+                                <i data-lucide="pencil"></i>
+
+                            </button>
+
+                            {% endif %}
+
+
+                            <!-- HAPUS -->
+
+                            <form
+                                action="{{ url_for('hapus_peminjaman', id=item._id) }}"
+                                method="POST"
+                                class="delete-form"
+                                data-nama="transaksi {{ item.id_pinjam }}">
+
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token }}">
+
+                                <button
+                                    type="submit"
+                                    class="btn-icon delete"
+                                    title="Hapus transaksi"
+                                    aria-label="Hapus transaksi">
+
+                                    <i data-lucide="trash-2"></i>
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- FOOTER TABEL -->
+
+    <div class="table-footer">
+
+        <span id="resultCount">
+
+            Menampilkan {{ total_peminjaman }}
+            dari {{ total_peminjaman }} data
+
+        </span>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     MODAL TAMBAH DAN EDIT PEMINJAMAN
+====================================== -->
+
+<dialog
+    class="modal modal-peminjaman"
+    id="modalPeminjaman"
+    aria-labelledby="judulPeminjaman">
+
+    <div class="modal-content">
+
+
+        <!-- HEADER MODAL -->
+
+        <div class="modal-header">
+
+            <div>
+
+                <h3 id="judulPeminjaman">
+
+                    Tambah Peminjaman
+
+                </h3>
+
+                <p id="deskripsiPeminjaman">
+
+                    Lengkapi informasi peminjaman barang.
+
+                </p>
+
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="tutupPeminjaman()"
+                aria-label="Tutup formulir">
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+
+        <!-- FORM PEMINJAMAN -->
+
+        <form
+            id="formPeminjaman"
+            method="POST"
+            action="{{ url_for('tambah_peminjaman') }}">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token }}">
+
+
+            <div class="modal-body">
+
+
+                <!-- PILIH MAHASISWA -->
+
+                <div class="form-group">
+
+                    <label for="nimPeminjaman">
+
+                        Mahasiswa
+
+                        <span class="required">*</span>
+
+                    </label>
+
+                    <select
+                        name="nim"
+                        id="nimPeminjaman"
+                        class="form-control"
+                        required>
+
+                        <option value="">
+
+                            Pilih mahasiswa
+
+                        </option>
+
+                        {% for mhs in mahasiswa %}
+
+                        <option value="{{ mhs.nim }}">
+
+                            {{ mhs.nim }} - {{ mhs.nama }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <!-- PILIH BARANG -->
+
+                <div class="form-group">
+
+                    <label for="kodePeminjaman">
+
+                        Barang
+
+                        <span class="required">*</span>
+
+                    </label>
+
+                    <select
+                        name="kode"
+                        id="kodePeminjaman"
+                        class="form-control"
+                        required>
+
+                        <option value="">
+
+                            Pilih barang
+
+                        </option>
+
+                        {% for item in barang %}
+
+                        <option
+                            value="{{ item.kode }}"
+                            data-stok="{{ item.tersedia }}"
+                            data-maks="{{ item.maks_unit_per_peminjam }}"
+                            data-hari="{{ item.batas_pinjam_hari }}">
+
+                            {{ item.kode }} - {{ item.nama_barang }}
+
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <!-- INFORMASI STOK -->
+
+                <div
+                    class="loan-info"
+                    id="infoPeminjaman"
+                    hidden>
+
+                    <div class="loan-info-item">
+
+                        <span>Stok tersedia</span>
+
+                        <strong id="infoStok">0 unit</strong>
+
+                    </div>
+
+                    <div class="loan-info-item">
+
+                        <span>Maksimal pinjam</span>
+
+                        <strong id="infoMaksimal">0 unit</strong>
+
+                    </div>
+
+                    <div class="loan-info-item">
+
+                        <span>Batas waktu</span>
+
+                        <strong id="infoHari">0 hari</strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- JUMLAH -->
+
+                <div class="form-group">
+
+                    <label for="jumlah">
+
+                        Jumlah Peminjaman
+
+                        <span class="required">*</span>
+
+                    </label>
+
+                    <input
+                        type="number"
+                        name="jumlah"
+                        id="jumlah"
+                        class="form-control"
+                        min="1"
+                        step="1"
+                        value="1"
+                        placeholder="Masukkan jumlah barang"
+                        required>
+
+                </div>
+
+
+                <!-- TANGGAL -->
+
+                <div class="form-group">
+
+                    <label for="tanggalPinjam">
+
+                        Tanggal Peminjaman
+
+                        <span class="required">*</span>
+
+                    </label>
+
+                    <input
+                        type="date"
+                        name="tanggal_pinjam"
+                        id="tanggalPinjam"
+                        class="form-control"
+                        value="{{ hari_ini }}"
+                        max="{{ hari_ini }}"
+                        required>
+
+                </div>
+
+
+                <!-- JATUH TEMPO -->
+
+                <div class="form-group">
+
+                    <label for="tanggalTempo">
+
+                        Batas Pengembalian
+
+                    </label>
+
+                    <input
+                        type="date"
+                        id="tanggalTempo"
+                        class="form-control"
+                        readonly>
+
+                    <small class="form-hint">
+
+                        Dihitung otomatis berdasarkan ketentuan barang.
+
+                    </small>
+
+                </div>
+
+            </div>
+
+
+            <!-- FOOTER MODAL -->
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    onclick="tutupPeminjaman()">
+
+                    Batal
+
+                </button>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    id="btnSimpanPeminjaman">
+
+                    <i data-lucide="save"></i>
+
+                    <span id="teksSimpanPeminjaman">
+
+                        Simpan Peminjaman
+
+                    </span>
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</dialog>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+    const modalPeminjaman = document.getElementById(
+        "modalPeminjaman"
+    );
+
+    const formPeminjaman = document.getElementById(
+        "formPeminjaman"
+    );
+
+    const pilihanBarang = document.getElementById(
+        "kodePeminjaman"
+    );
+
+    const pilihanMahasiswa = document.getElementById(
+        "nimPeminjaman"
+    );
+
+    const inputJumlah = document.getElementById(
+        "jumlah"
+    );
+
+    const inputTanggal = document.getElementById(
+        "tanggalPinjam"
+    );
+
+    const inputTempo = document.getElementById(
+        "tanggalTempo"
+    );
+
+    const infoPeminjaman = document.getElementById(
+        "infoPeminjaman"
+    );
+
+    const tombolSimpan = document.getElementById(
+        "btnSimpanPeminjaman"
+    );
+
+
+    let kodeLama = "";
+
+    let jumlahLama = 0;
+
+
+    // =====================================
+    // MENAMPILKAN INFORMASI STOK
+    // =====================================
+
+    function updateInformasiBarang() {
+
+        const pilihan =
+            pilihanBarang.options[pilihanBarang.selectedIndex];
+
+        inputJumlah.setCustomValidity("");
+
+
+        if (!pilihan || !pilihan.value) {
+
+            infoPeminjaman.hidden = true;
+
+            inputTempo.value = "";
+
+            inputJumlah.removeAttribute("max");
+
+            tombolSimpan.disabled = false;
+
+            return;
+        }
+
+
+        let stok = Number(pilihan.dataset.stok);
+
+        const maksimal = Number(pilihan.dataset.maks);
+
+        const hari = Number(pilihan.dataset.hari);
+
+
+        // Menambahkan kembali jumlah lama saat edit
+
+        if (pilihan.value === kodeLama) {
+
+            stok += jumlahLama;
+
+        }
+
+
+        document.getElementById("infoStok")
+            .textContent = stok + " unit";
+
+
+        document.getElementById("infoMaksimal")
+            .textContent = maksimal + " unit";
+
+
+        document.getElementById("infoHari")
+            .textContent = hari + " hari";
+
+
+        infoPeminjaman.hidden = false;
+
+
+        // Membatasi jumlah peminjaman
+
+        inputJumlah.max = Math.max(
+            0,
+            Math.min(stok, maksimal)
+        );
+
+
+        tombolSimpan.disabled =
+            stok <= 0 || maksimal <= 0;
+
+
+        if (stok <= 0) {
+
+            document.getElementById("infoStok")
+                .textContent = "Stok habis";
+
+        }
+
+
+        hitungJatuhTempo();
+
+    }
+
+
+    // =====================================
+    // MENGHITUNG JATUH TEMPO
+    // =====================================
+
+    function hitungJatuhTempo() {
+
+        const pilihan =
+            pilihanBarang.options[pilihanBarang.selectedIndex];
+
+
+        if (!pilihan || !pilihan.value || !inputTanggal.value) {
+
+            inputTempo.value = "";
+
+            return;
+        }
+
+
+        const hari = Number(pilihan.dataset.hari);
+
+        const tanggal = new Date(
+            inputTanggal.value + "T00:00:00"
+        );
+
+
+        tanggal.setDate(
+            tanggal.getDate() + hari
+        );
+
+
+        const tahun = tanggal.getFullYear();
+
+        const bulan = String(
+            tanggal.getMonth() + 1
+        ).padStart(2, "0");
+
+        const tanggalBaru = String(
+            tanggal.getDate()
+        ).padStart(2, "0");
+
+
+        inputTempo.value =
+            tahun + "-" + bulan + "-" + tanggalBaru;
+
+    }
+
+
+    // =====================================
+    // TAMBAH PEMINJAMAN
+    // =====================================
+
+    function bukaTambahPeminjaman() {
+
+        formPeminjaman.reset();
+
+        kodeLama = "";
+
+        jumlahLama = 0;
+
+
+        formPeminjaman.action =
+            "{{ url_for('tambah_peminjaman') }}";
+
+
+        document.getElementById("judulPeminjaman")
+            .textContent = "Tambah Peminjaman";
+
+
+        document.getElementById("deskripsiPeminjaman")
+            .textContent = "Lengkapi informasi peminjaman baru.";
+
+
+        document.getElementById("teksSimpanPeminjaman")
+            .textContent = "Simpan Peminjaman";
+
+
+        inputJumlah.value = 1;
+
+        inputTanggal.value = "{{ hari_ini }}";
+
+
+        updateInformasiBarang();
+
+
+        modalPeminjaman.showModal();
+
+        modalPeminjaman.scrollTop = 0;
+
+        pilihanMahasiswa.focus();
+
+    }
+
+
+    // =====================================
+    // EDIT PEMINJAMAN
+    // =====================================
+
+    function bukaEditPeminjaman(button) {
+
+        formPeminjaman.reset();
+
+        const data = button.dataset;
+
+
+        kodeLama = data.kode;
+
+        jumlahLama = Number(data.jumlah);
+
+
+        formPeminjaman.action =
+            "/peminjaman/edit/" + data.id;
+
+
+        document.getElementById("judulPeminjaman")
+            .textContent = "Edit Peminjaman";
+
+
+        document.getElementById("deskripsiPeminjaman")
+            .textContent = "Perbarui informasi peminjaman.";
+
+
+        document.getElementById("teksSimpanPeminjaman")
+            .textContent = "Simpan Perubahan";
+
+
+        pilihanMahasiswa.value = data.nim;
+
+        pilihanBarang.value = data.kode;
+
+        inputJumlah.value = data.jumlah;
+
+        inputTanggal.value = data.tanggal;
+
+
+        updateInformasiBarang();
+
+
+        modalPeminjaman.showModal();
+
+        modalPeminjaman.scrollTop = 0;
+
+    }
+
+
+    // =====================================
+    // TUTUP MODAL
+    // =====================================
+
+    function tutupPeminjaman() {
+
+        modalPeminjaman.close();
+
+        formPeminjaman.reset();
+
+        kodeLama = "";
+
+        jumlahLama = 0;
+
+    }
+
+
+    // =====================================
+    // EVENT PERUBAHAN BARANG DAN TANGGAL
+    // =====================================
+
+    pilihanBarang.addEventListener(
+        "change",
+        updateInformasiBarang
+    );
+
+
+    inputTanggal.addEventListener(
+        "change",
+        hitungJatuhTempo
+    );
+
+
+    // =====================================
+    // KONFIRMASI PENGEMBALIAN
+    // =====================================
+
+    const returnForms = document.querySelectorAll(
+        ".return-form"
+    );
+
+
+    returnForms.forEach(function (form) {
+
+        form.addEventListener("submit", function (event) {
+
+            const konfirmasi = confirm(
+                "Apakah barang sudah dikembalikan?"
+            );
+
+
+            if (!konfirmasi) {
+
+                event.preventDefault();
+
+            }
+
+        });
+
+    });
+
+
+    // =====================================
+    // KLIK DI LUAR MODAL
+    // =====================================
+
+    modalPeminjaman.addEventListener(
+        "click",
+        function (event) {
+
+            if (event.target === modalPeminjaman) {
+
+                tutupPeminjaman();
+
+            }
+
+        }
+    );
+
+</script>
+
+{% endblock %}

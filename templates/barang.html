@@ -1,0 +1,1018 @@
+{% extends 'base.html' %}
+
+{% block title %}Data Barang{% endblock %}
+
+{% block page_title %}Data Barang{% endblock %}
+
+{% block content %}
+
+<!-- HEADER HALAMAN -->
+
+<div class="page-header">
+
+    <div class="dashboard-heading">
+        <h2>Data Barang</h2>
+        <p>
+            Kelola inventaris dan ketersediaan
+            alat praktikum laboratorium.
+        </p>
+    </div>
+
+    <button
+        type="button"
+        class="btn btn-primary"
+        onclick="bukaTambahBarang()">
+
+        <i data-lucide="plus"></i>
+        Tambah Barang
+
+    </button>
+
+</div>
+
+
+<!-- RINGKASAN INVENTARIS -->
+
+<div class="inventory-summary">
+
+    <div class="inventory-item">
+        <span>Jenis Barang</span>
+        <h3>{{ total_barang }}</h3>
+    </div>
+
+    <div class="inventory-item">
+        <span>Total Stok</span>
+        <h3>
+            {{ "{:,}".format(total_stok).replace(",", ".") }}
+        </h3>
+    </div>
+
+    <div class="inventory-item">
+        <span>Tersedia</span>
+        <h3 class="text-green">
+            {{ "{:,}".format(total_tersedia).replace(",", ".") }}
+        </h3>
+    </div>
+
+    <div class="inventory-item">
+        <span>Sedang Dipinjam</span>
+        <h3 class="text-blue">
+            {{ total_dipinjam }}
+        </h3>
+    </div>
+
+</div>
+
+
+<!-- TABEL BARANG -->
+
+<div class="table-card">
+
+    <div class="table-header">
+
+        <div>
+            <h3>Daftar Barang</h3>
+            <p>
+                Informasi seluruh inventaris laboratorium.
+            </p>
+        </div>
+
+    </div>
+
+
+    <!-- PENCARIAN DAN FILTER -->
+
+    <div class="table-toolbar">
+
+        <div class="search-box">
+
+            <i data-lucide="search"></i>
+
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="Cari kode atau nama barang..."
+                aria-label="Cari barang">
+
+        </div>
+
+        <div class="filter-group">
+
+            <select
+                id="filterSelect"
+                class="filter-select"
+                aria-label="Filter kategori">
+
+                <option value="">
+                    Semua Kategori
+                </option>
+
+                {% for kategori in daftar_kategori %}
+
+                <option value="{{ kategori }}">
+                    {{ kategori }}
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+    </div>
+
+
+    <!-- ISI TABEL -->
+
+    <div class="table-responsive">
+
+        <table class="data-table" id="dataTable">
+
+            <thead>
+
+                <tr>
+                    <th>No.</th>
+                    <th>Kode</th>
+                    <th>Nama Barang</th>
+                    <th>Kategori</th>
+                    <th>Total</th>
+                    <th>Dipinjam</th>
+                    <th>Tersedia</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for item in barang %}
+
+                <tr data-filter="{{ item.kategori }}">
+
+                    <td>{{ loop.index }}</td>
+
+                    <td>{{ item.kode }}</td>
+
+                    <td>
+
+                        <div class="barang-info">
+
+                            <span class="barang-name">
+                                {{ item.nama_barang }}
+                            </span>
+
+                            <span class="barang-model">
+                                {{ item.merek }} · {{ item.model }}
+                            </span>
+
+                        </div>
+
+                    </td>
+
+                    <td>{{ item.kategori }}</td>
+
+                    <td>{{ item.stok_total }}</td>
+
+                    <td>{{ item.dipinjam }}</td>
+
+                    <td>
+                        <strong>
+                            {{ item.tersedia }}
+                        </strong>
+                    </td>
+
+
+                    <!-- STATUS STOK -->
+
+                    <td>
+
+                        {% if item.status_stok == "Tersedia" %}
+
+                        <span class="badge badge-success">
+                            Tersedia
+                        </span>
+
+                        {% elif item.status_stok == "Menipis" %}
+
+                        <span class="badge badge-warning">
+                            Menipis
+                        </span>
+
+                        {% else %}
+
+                        <span class="badge badge-danger">
+                            Habis
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+
+                    <!-- TOMBOL AKSI -->
+
+                    <td>
+
+                        <div class="action-buttons">
+
+                            <!-- DETAIL BARANG -->
+
+                            <button
+                                type="button"
+                                class="btn-icon detail"
+                                title="Detail barang"
+                                aria-label="Detail {{ item.nama_barang }}"
+                                data-index="{{ loop.index0 }}"
+                                onclick="bukaDetailBarang(this)">
+
+                                <i data-lucide="eye"></i>
+
+                            </button>
+
+
+                            <!-- EDIT BARANG -->
+
+                            <button
+                                type="button"
+                                class="btn-icon edit"
+                                title="Edit barang"
+                                aria-label="Edit {{ item.nama_barang }}"
+                                data-index="{{ loop.index0 }}"
+                                onclick="bukaEditBarang(this)">
+
+                                <i data-lucide="pencil"></i>
+
+                            </button>
+
+
+                            <!-- HAPUS BARANG -->
+
+                            <form
+                                action="{{ url_for('hapus_barang', id=item._id) }}"
+                                method="POST"
+                                class="delete-form"
+                                data-nama="{{ item.nama_barang }}">
+
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token }}">
+
+                                <button
+                                    type="submit"
+                                    class="btn-icon delete"
+                                    title="Hapus barang"
+                                    aria-label="Hapus {{ item.nama_barang }}">
+
+                                    <i data-lucide="trash-2"></i>
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- FOOTER TABEL -->
+
+    <div class="table-footer">
+
+        <span id="resultCount">
+
+            Menampilkan {{ total_barang }}
+            dari {{ total_barang }} data
+
+        </span>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     MODAL TAMBAH DAN EDIT BARANG
+====================================== -->
+
+<dialog
+    class="modal modal-barang"
+    id="modalBarang"
+    aria-labelledby="judulModalBarang">
+
+    <div class="modal-content">
+
+
+        <!-- HEADER MODAL -->
+
+        <div class="modal-header">
+
+            <div>
+
+                <h3 id="judulModalBarang">
+                    Tambah Barang
+                </h3>
+
+                <p id="deskripsiModalBarang">
+                    Lengkapi informasi inventaris barang.
+                </p>
+
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="tutupModalBarang()"
+                aria-label="Tutup formulir">
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+
+        <!-- FORM BARANG -->
+
+        <form
+            id="formBarang"
+            action="{{ url_for('tambah_barang') }}"
+            method="POST">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token }}">
+
+            <div class="modal-body barang-form-body">
+
+                {% for nama_grup, fields in grup_barang.items() %}
+
+                <div class="barang-section">
+
+                    <h4 class="section-title">
+                        {{ nama_grup }}
+                    </h4>
+
+                    <div class="barang-form-grid">
+
+                        {% for field, label, tipe in fields %}
+
+                        <div class="form-group {% if tipe == 'textarea' %}full-width{% endif %}">
+
+                            <label for="barang_{{ field }}">
+
+                                {{ label }}
+
+                                {% if field != "catatan" %}
+
+                                <span class="required">*</span>
+
+                                {% endif %}
+
+                            </label>
+
+
+                            <!-- PILIHAN KATEGORI -->
+
+                            {% if tipe == "kategori" %}
+
+                            <select
+                                id="barang_{{ field }}"
+                                name="{{ field }}"
+                                class="form-control"
+                                required>
+
+                                <option value="">
+                                    Pilih kategori
+                                </option>
+
+                                {% for kategori in daftar_kategori %}
+
+                                <option value="{{ kategori }}">
+                                    {{ kategori }}
+                                </option>
+
+                                {% endfor %}
+
+                            </select>
+
+
+                            <!-- PILIHAN YA ATAU TIDAK -->
+
+                            {% elif tipe == "pilihan" %}
+
+                            <select
+                                id="barang_{{ field }}"
+                                name="{{ field }}"
+                                class="form-control"
+                                required>
+
+                                <option value="">
+                                    Pilih ketentuan
+                                </option>
+
+                                <option value="Ya">
+                                    Ya
+                                </option>
+
+                                <option value="Tidak">
+                                    Tidak
+                                </option>
+
+                            </select>
+
+
+                            <!-- CATATAN -->
+
+                            {% elif tipe == "textarea" %}
+
+                            <textarea
+                                id="barang_{{ field }}"
+                                name="{{ field }}"
+                                class="form-control"
+                                rows="3"
+                                maxlength="500"
+                                placeholder="Masukkan catatan tambahan"></textarea>
+
+
+                            <!-- INPUT ANGKA -->
+
+                            {% elif tipe == "number" %}
+
+                            <input
+                                type="number"
+                                id="barang_{{ field }}"
+                                name="{{ field }}"
+                                class="form-control"
+                                placeholder="Masukkan {{ label | lower }}"
+                                min="0"
+                                step="1"
+                                required>
+
+
+                            <!-- INPUT TANGGAL -->
+
+                            {% elif tipe == "date" %}
+
+                            <input
+                                type="date"
+                                id="barang_{{ field }}"
+                                name="{{ field }}"
+                                class="form-control"
+                                required>
+
+
+                            <!-- INPUT TEKS -->
+
+                            {% else %}
+
+                            <input
+                                type="text"
+                                id="barang_{{ field }}"
+                                name="{{ field }}"
+                                class="form-control"
+                                placeholder="Masukkan {{ label | lower }}"
+                                maxlength="500"
+                                required>
+
+                            {% endif %}
+
+                        </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+
+            <!-- FOOTER FORM -->
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    onclick="tutupModalBarang()">
+
+                    Batal
+
+                </button>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary">
+
+                    <i data-lucide="save"></i>
+
+                    <span id="teksSimpanBarang">
+                        Simpan Barang
+                    </span>
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</dialog>
+
+
+<!-- =====================================
+     MODAL DETAIL BARANG
+====================================== -->
+
+<dialog
+    class="modal modal-barang"
+    id="modalDetailBarang"
+    aria-labelledby="detailNamaBarang">
+
+    <div class="modal-content">
+
+
+        <!-- HEADER DETAIL -->
+
+        <div class="modal-header">
+
+            <div>
+
+                <h3 id="detailNamaBarang">
+                    Detail Barang
+                </h3>
+
+                <p id="detailKodeBarang"></p>
+
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="tutupDetailBarang()"
+                aria-label="Tutup detail">
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+
+        <div class="modal-body barang-form-body">
+
+
+            <!-- RINGKASAN STOK -->
+
+            <div class="detail-stock-summary">
+
+                <div>
+
+                    <span>Total Stok</span>
+
+                    <h3 id="detailTotalStok"></h3>
+
+                </div>
+
+                <div>
+
+                    <span>Tersedia</span>
+
+                    <h3
+                        class="text-green"
+                        id="detailTersedia">
+                    </h3>
+
+                </div>
+
+                <div>
+
+                    <span>Dipinjam</span>
+
+                    <h3
+                        class="text-blue"
+                        id="detailDipinjam">
+                    </h3>
+
+                </div>
+
+            </div>
+
+
+            <!-- DETAIL 30 ATRIBUT BARANG -->
+
+            {% for nama_grup, fields in grup_barang.items() %}
+
+            <div class="barang-section">
+
+                <h4 class="section-title">
+                    {{ nama_grup }}
+                </h4>
+
+                <div class="detail-grid">
+
+                    {% for field, label, tipe in fields %}
+
+                    <div class="detail-item">
+
+                        <span>{{ label }}</span>
+
+                        <p id="detail_{{ field }}"></p>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <!-- FOOTER DETAIL -->
+
+        <div class="modal-footer">
+
+            <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="tutupDetailBarang()">
+
+                Tutup
+
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<!-- DATA JSON DARI FLASK DAN MONGODB -->
+
+<div
+    id="dataInventaris"
+    hidden
+    data-barang='{{ barang | tojson }}'
+    data-grup='{{ grup_barang | tojson }}'>
+</div>
+
+
+<script>
+
+    // =====================================
+    // MENGAMBIL DATA BARANG DARI MONGODB
+    // =====================================
+
+    const inventaris = document.getElementById(
+        "dataInventaris"
+    ).dataset;
+
+
+    const daftarBarang = JSON.parse(
+        inventaris.barang
+    );
+
+
+    const grupBarang = JSON.parse(
+        inventaris.grup
+    );
+
+
+    const modalBarang = document.getElementById(
+        "modalBarang"
+    );
+
+
+    const modalDetailBarang = document.getElementById(
+        "modalDetailBarang"
+    );
+
+
+    const formBarang = document.getElementById(
+        "formBarang"
+    );
+
+
+    const urlTambahBarang = formBarang.action;
+
+
+    // =====================================
+    // TAMBAH BARANG
+    // =====================================
+
+    function bukaTambahBarang() {
+
+        formBarang.reset();
+
+        formBarang.action = urlTambahBarang;
+
+
+        document.getElementById("judulModalBarang")
+            .textContent = "Tambah Barang";
+
+
+        document.getElementById("deskripsiModalBarang")
+            .textContent = "Lengkapi informasi inventaris baru.";
+
+
+        document.getElementById("teksSimpanBarang")
+            .textContent = "Simpan Barang";
+
+
+        document.getElementById("barang_kode")
+            .readOnly = false;
+
+
+        // Nilai awal formulir
+
+        document.getElementById("barang_rusak")
+            .value = 0;
+
+
+        document.getElementById("barang_perawatan")
+            .value = 0;
+
+
+        document.getElementById("barang_satuan")
+            .value = "unit";
+
+
+        document.getElementById("barang_stok_minimum")
+            .value = 10;
+
+
+        document.getElementById("barang_batas_pinjam_hari")
+            .value = 7;
+
+
+        document.getElementById("barang_maks_unit_per_peminjam")
+            .value = 5;
+
+
+        modalBarang.showModal();
+
+        modalBarang.scrollTop = 0;
+
+        document.getElementById("barang_kode").focus();
+
+    }
+
+
+    // =====================================
+    // EDIT BARANG
+    // =====================================
+
+    function bukaEditBarang(button) {
+
+        const data = daftarBarang[button.dataset.index];
+
+        formBarang.reset();
+
+
+        formBarang.action = "/barang/edit/" + data._id;
+
+
+        document.getElementById("judulModalBarang")
+            .textContent = "Edit Barang";
+
+
+        document.getElementById("deskripsiModalBarang")
+            .textContent = "Perbarui informasi inventaris barang.";
+
+
+        document.getElementById("teksSimpanBarang")
+            .textContent = "Simpan Perubahan";
+
+
+        // Mengisi seluruh atribut secara otomatis
+
+        Object.values(grupBarang).forEach(function (fields) {
+
+            fields.forEach(function (field) {
+
+                const namaField = field[0];
+
+                const input = document.getElementById(
+                    "barang_" + namaField
+                );
+
+                if (input) {
+
+                    input.value = data[namaField] ?? "";
+
+                }
+
+            });
+
+        });
+
+
+        // Kode barang tidak dapat diubah
+
+        document.getElementById("barang_kode")
+            .readOnly = true;
+
+
+        modalBarang.showModal();
+
+        modalBarang.scrollTop = 0;
+
+        document.getElementById("barang_nama_barang")
+            .focus();
+
+    }
+
+
+    // =====================================
+    // DETAIL BARANG
+    // =====================================
+
+    function bukaDetailBarang(button) {
+
+        const data = daftarBarang[button.dataset.index];
+
+
+        document.getElementById("detailNamaBarang")
+            .textContent = data.nama_barang;
+
+
+        document.getElementById("detailKodeBarang")
+            .textContent = data.kode + " • " + data.kategori;
+
+
+        document.getElementById("detailTotalStok")
+            .textContent = data.stok_total;
+
+
+        document.getElementById("detailTersedia")
+            .textContent = data.tersedia;
+
+
+        document.getElementById("detailDipinjam")
+            .textContent = data.dipinjam;
+
+
+        // Menampilkan seluruh atribut barang
+
+        Object.values(grupBarang).forEach(function (fields) {
+
+            fields.forEach(function (field) {
+
+                const namaField = field[0];
+
+                const elemen = document.getElementById(
+                    "detail_" + namaField
+                );
+
+
+                if (!elemen) {
+                    return;
+                }
+
+
+                let nilai = data[namaField];
+
+
+                // Format harga rupiah
+
+                if (
+                    namaField === "harga_satuan"
+                    && nilai != null
+                ) {
+
+                    nilai = new Intl.NumberFormat("id-ID", {
+
+                        style: "currency",
+
+                        currency: "IDR",
+
+                        maximumFractionDigits: 0
+
+                    }).format(nilai);
+
+                }
+
+
+                // Format tanggal Indonesia
+
+                if (field[2] === "date" && nilai) {
+
+                    nilai = new Date(
+                        nilai + "T00:00:00"
+                    ).toLocaleDateString("id-ID", {
+
+                        day: "numeric",
+
+                        month: "long",
+
+                        year: "numeric"
+
+                    });
+
+                }
+
+
+                elemen.textContent =
+                    nilai === "" || nilai == null
+                    ? "-"
+                    : nilai;
+
+            });
+
+        });
+
+
+        modalDetailBarang.showModal();
+
+        modalDetailBarang.scrollTop = 0;
+
+    }
+
+
+    // =====================================
+    // MENUTUP MODAL TAMBAH DAN EDIT
+    // =====================================
+
+    function tutupModalBarang() {
+
+        modalBarang.close();
+
+        formBarang.reset();
+
+    }
+
+
+    // =====================================
+    // MENUTUP MODAL DETAIL
+    // =====================================
+
+    function tutupDetailBarang() {
+
+        modalDetailBarang.close();
+
+    }
+
+
+    // =====================================
+    // KLIK AREA LUAR MODAL FORM
+    // =====================================
+
+    modalBarang.addEventListener(
+        "click",
+        function (event) {
+
+            if (event.target === modalBarang) {
+
+                tutupModalBarang();
+
+            }
+
+        }
+    );
+
+
+    // =====================================
+    // KLIK AREA LUAR MODAL DETAIL
+    // =====================================
+
+    modalDetailBarang.addEventListener(
+        "click",
+        function (event) {
+
+            if (event.target === modalDetailBarang) {
+
+                tutupDetailBarang();
+
+            }
+
+        }
+    );
+
+</script>
+
+{% endblock %}

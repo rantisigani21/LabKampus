@@ -1,0 +1,860 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+
+<!-- =====================================
+     JUDUL DASHBOARD
+====================================== -->
+
+<div class="dashboard-heading">
+
+    <h2>Ringkasan Laboratorium</h2>
+
+    <p>
+        Pantau data mahasiswa, persediaan barang,
+        dan aktivitas peminjaman alat praktikum.
+    </p>
+
+</div>
+
+
+<!-- =====================================
+     KARTU STATISTIK
+====================================== -->
+
+<div class="stats-grid">
+
+
+    <!-- TOTAL MAHASISWA -->
+
+    <div class="stat-card">
+
+        <div class="stat-header">
+
+            <span>Total Mahasiswa</span>
+
+            <div class="stat-icon blue">
+
+                <i data-lucide="graduation-cap"></i>
+
+            </div>
+
+        </div>
+
+        <div class="stat-value">
+
+            {{ total_mahasiswa }}
+
+        </div>
+
+        <div class="stat-description">
+
+            Mahasiswa terdaftar
+
+        </div>
+
+    </div>
+
+
+    <!-- TOTAL JENIS BARANG -->
+
+    <div class="stat-card">
+
+        <div class="stat-header">
+
+            <span>Jenis Barang</span>
+
+            <div class="stat-icon purple">
+
+                <i data-lucide="package"></i>
+
+            </div>
+
+        </div>
+
+        <div class="stat-value">
+
+            {{ total_barang }}
+
+        </div>
+
+        <div class="stat-description">
+
+            Jenis alat praktikum
+
+        </div>
+
+    </div>
+
+
+    <!-- TOTAL STOK -->
+
+    <div class="stat-card">
+
+        <div class="stat-header">
+
+            <span>Total Stok</span>
+
+            <div class="stat-icon green">
+
+                <i data-lucide="boxes"></i>
+
+            </div>
+
+        </div>
+
+        <div class="stat-value">
+
+            {{ "{:,}".format(total_stok).replace(",", ".") }}
+
+        </div>
+
+        <div class="stat-description">
+
+            Unit barang keseluruhan
+
+        </div>
+
+    </div>
+
+
+    <!-- TOTAL PEMINJAMAN -->
+
+    <div class="stat-card">
+
+        <div class="stat-header">
+
+            <span>Total Peminjaman</span>
+
+            <div class="stat-icon orange">
+
+                <i data-lucide="clipboard-list"></i>
+
+            </div>
+
+        </div>
+
+        <div class="stat-value">
+
+            {{ total_peminjaman }}
+
+        </div>
+
+        <div class="stat-description">
+
+            Transaksi peminjaman
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     VISUALISASI GRAFIK
+====================================== -->
+
+<div class="charts-grid">
+
+
+    <!-- GRAFIK 1 - STOK PER KATEGORI -->
+
+    <div class="chart-card">
+
+        <div class="chart-header">
+
+            <h3>Stok Barang per Kategori</h3>
+
+            <p>
+                Jumlah unit barang berdasarkan kategori.
+            </p>
+
+        </div>
+
+        <div
+            class="chart-container"
+            style="position: relative; height: 320px;">
+
+            <canvas id="kategoriChart"></canvas>
+
+        </div>
+
+    </div>
+
+
+    <!-- GRAFIK 2 - KETERSEDIAAN BARANG -->
+
+    <div class="chart-card">
+
+        <div class="chart-header">
+
+            <h3>Ketersediaan Barang</h3>
+
+            <p>
+                Distribusi kondisi seluruh unit barang.
+            </p>
+
+        </div>
+
+        <div
+            class="chart-container"
+            style="position: relative; height: 320px;">
+
+            <canvas id="kondisiChart"></canvas>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     GRAFIK 3 - TREN PEMINJAMAN
+====================================== -->
+
+<div class="chart-card chart-full">
+
+    <div class="chart-header">
+
+        <h3>Tren Peminjaman Barang</h3>
+
+        <p>
+            Perkembangan jumlah unit barang yang dipinjam
+            setiap hari.
+        </p>
+
+    </div>
+
+    <div
+        class="chart-container"
+        style="position: relative; height: 320px;">
+
+        <canvas id="peminjamanChart"></canvas>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     TRANSAKSI PEMINJAMAN TERBARU
+====================================== -->
+
+<div class="table-card">
+
+    <div class="table-header">
+
+        <div>
+
+            <h3>Peminjaman Terbaru</h3>
+
+            <p>
+                Lima transaksi peminjaman terakhir.
+            </p>
+
+        </div>
+
+        <a href="/peminjaman" class="btn-link">
+
+            Lihat Semua
+
+            <i data-lucide="arrow-right"></i>
+
+        </a>
+
+    </div>
+
+
+    <!-- TABEL TRANSAKSI -->
+
+    <div class="table-responsive">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>No.</th>
+
+                    <th>ID Peminjaman</th>
+
+                    <th>Mahasiswa</th>
+
+                    <th>Nama Barang</th>
+
+                    <th>Jumlah</th>
+
+                    <th>Tanggal</th>
+
+                    <th>Status</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for data in peminjaman_terbaru %}
+
+                <tr>
+
+                    <td>{{ loop.index }}</td>
+
+                    <td>{{ data.id_pinjam }}</td>
+
+                    <td>{{ data.nama_mahasiswa }}</td>
+
+                    <td>{{ data.nama_barang }}</td>
+
+                    <td>{{ data.jumlah }}</td>
+
+                    <td>{{ data.tanggal_pinjam }}</td>
+
+                    <td>
+
+                        {% if data.status == 'Dipinjam' %}
+
+                        <span class="badge badge-warning">
+
+                            Dipinjam
+
+                        </span>
+
+                        {% else %}
+
+                        <span class="badge badge-success">
+
+                            Dikembalikan
+
+                        </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="7">
+
+                        Belum ada data peminjaman.
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+
+<!-- =====================================
+     DATA JSON DARI FLASK DAN MONGODB
+====================================== -->
+
+<div
+    id="dataDashboard"
+    hidden
+    data-kategori-labels='{{ kategori_labels | tojson }}'
+    data-kategori-data='{{ kategori_data | tojson }}'
+    data-kondisi-data='{{ kondisi_data | tojson }}'
+    data-tanggal-labels='{{ tanggal_labels | tojson }}'
+    data-transaksi-data='{{ transaksi_data | tojson }}'>
+</div>
+
+
+<script>
+
+    // =====================================
+    // MENGAMBIL DATA DASHBOARD
+    // =====================================
+
+    const grafik = document.getElementById(
+        "dataDashboard"
+    ).dataset;
+
+
+    const kategoriLabels = JSON.parse(
+        grafik.kategoriLabels
+    );
+
+
+    const kategoriData = JSON.parse(
+        grafik.kategoriData
+    );
+
+
+    const kondisiData = JSON.parse(
+        grafik.kondisiData
+    );
+
+
+    const tanggalLabels = JSON.parse(
+        grafik.tanggalLabels
+    );
+
+
+    const transaksiData = JSON.parse(
+        grafik.transaksiData
+    );
+
+
+    // =====================================
+    // PENGATURAN UMUM GRAFIK
+    // =====================================
+
+    Chart.defaults.font.family = "Inter, sans-serif";
+
+    Chart.defaults.color = "#64748b";
+
+
+    // =====================================
+    // GRAFIK 1 - BAR CHART
+    // STOK BARANG BERDASARKAN KATEGORI
+    // =====================================
+
+    new Chart(document.getElementById("kategoriChart"), {
+
+        type: "bar",
+
+        data: {
+
+            labels: kategoriLabels,
+
+            datasets: [{
+
+                label: "Jumlah Stok",
+
+                data: kategoriData,
+
+                backgroundColor: "#3b82f6",
+
+                hoverBackgroundColor: "#2563eb",
+
+                borderRadius: 6,
+
+                borderSkipped: false,
+
+                maxBarThickness: 55
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            plugins: {
+
+                legend: {
+
+                    display: false
+
+                }
+
+            },
+
+            scales: {
+
+                x: {
+
+                    grid: {
+
+                        display: false
+
+                    }
+
+                },
+
+                y: {
+
+                    beginAtZero: true,
+
+                    ticks: {
+
+                        precision: 0
+
+                    },
+
+                    grid: {
+
+                        color: "#f1f5f9"
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+
+    // =====================================
+    // GRAFIK 2 - DOUGHNUT CHART
+    // KONDISI DAN KETERSEDIAAN BARANG
+    // =====================================
+
+    new Chart(document.getElementById("kondisiChart"), {
+
+        type: "doughnut",
+
+        data: {
+
+            labels: [
+
+                "Tersedia",
+
+                "Dipinjam",
+
+                "Rusak",
+
+                "Perawatan"
+
+            ],
+
+            datasets: [{
+
+                data: kondisiData,
+
+                backgroundColor: [
+
+                    "#10b981",
+
+                    "#3b82f6",
+
+                    "#ef4444",
+
+                    "#f59e0b"
+
+                ],
+
+                borderColor: "#ffffff",
+
+                borderWidth: 3,
+
+                hoverOffset: 6
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            cutout: "70%",
+
+            plugins: {
+
+                legend: {
+
+                    position: "bottom",
+
+                    labels: {
+
+                        usePointStyle: true,
+
+                        padding: 20,
+
+                        pointStyle: "circle"
+
+                    }
+
+                },
+
+                tooltip: {
+
+                    callbacks: {
+
+                        label: function (context) {
+
+                            const total = context.dataset.data
+                                .reduce((a, b) => a + b, 0);
+
+
+                            const persen = total > 0
+                                ? ((context.raw / total) * 100)
+                                    .toFixed(1)
+                                : 0;
+
+
+                            return context.label + ": "
+                                + context.raw + " unit ("
+                                + persen + "%)";
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+
+    // =====================================
+    // GRAFIK 3 - LINE CHART
+    // TREN UNIT PEMINJAMAN
+    // =====================================
+
+    const ctxPeminjaman = document
+        .getElementById("peminjamanChart")
+        .getContext("2d");
+
+
+    // Warna area grafik
+
+    const gradientPeminjaman =
+        ctxPeminjaman.createLinearGradient(
+            0,
+            0,
+            0,
+            320
+        );
+
+
+    gradientPeminjaman.addColorStop(
+
+        0,
+
+        "rgba(37, 99, 235, 0.15)"
+
+    );
+
+
+    gradientPeminjaman.addColorStop(
+
+        1,
+
+        "rgba(37, 99, 235, 0.01)"
+
+    );
+
+
+    new Chart(ctxPeminjaman, {
+
+        type: "line",
+
+        data: {
+
+            labels: tanggalLabels,
+
+            datasets: [{
+
+                label: "Unit Dipinjam",
+
+                data: transaksiData,
+
+                borderColor: "#2563eb",
+
+                backgroundColor: gradientPeminjaman,
+
+                borderWidth: 2.5,
+
+                tension: 0.35,
+
+                fill: true,
+
+                pointRadius: 3,
+
+                pointHoverRadius: 6,
+
+                pointBackgroundColor: "#ffffff",
+
+                pointBorderColor: "#2563eb",
+
+                pointBorderWidth: 2,
+
+                pointHoverBackgroundColor: "#2563eb",
+
+                pointHoverBorderColor: "#ffffff",
+
+                pointHoverBorderWidth: 3
+
+            }]
+
+        },
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: false,
+
+            interaction: {
+
+                mode: "index",
+
+                intersect: false
+
+            },
+
+            plugins: {
+
+                legend: {
+
+                    display: false
+
+                },
+
+                tooltip: {
+
+                    backgroundColor: "#172b4d",
+
+                    titleColor: "#ffffff",
+
+                    bodyColor: "#ffffff",
+
+                    padding: 12,
+
+                    cornerRadius: 8,
+
+                    displayColors: false,
+
+                    callbacks: {
+
+                        label: function (context) {
+
+                            return "Jumlah dipinjam: "
+                                + context.raw
+                                + " unit";
+
+                        }
+
+                    }
+
+                }
+
+            },
+
+            scales: {
+
+                x: {
+
+                    grid: {
+
+                        display: false
+
+                    },
+
+                    border: {
+
+                        display: false
+
+                    },
+
+                    ticks: {
+
+                        color: "#64748b",
+
+                        maxRotation: 0,
+
+                        autoSkip: true,
+
+                        maxTicksLimit: 12,
+
+                        font: {
+
+                            size: 11
+
+                        }
+
+                    }
+
+                },
+
+                y: {
+
+                    beginAtZero: true,
+
+                    grace: "15%",
+
+                    border: {
+
+                        display: false
+
+                    },
+
+                    grid: {
+
+                        color: "#eef2f7"
+
+                    },
+
+                    ticks: {
+
+                        precision: 0,
+
+                        color: "#64748b",
+
+                        padding: 12,
+
+                        font: {
+
+                            size: 11
+
+                        }
+
+                    },
+
+                    title: {
+
+                        display: true,
+
+                        text: "Jumlah Unit",
+
+                        color: "#64748b",
+
+                        font: {
+
+                            size: 12,
+
+                            weight: "500"
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}

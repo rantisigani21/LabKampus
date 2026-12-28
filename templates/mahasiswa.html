@@ -1,0 +1,530 @@
+{% extends 'base.html' %}
+
+{% block title %}Data Mahasiswa{% endblock %}
+
+{% block page_title %}Data Mahasiswa{% endblock %}
+
+{% block content %}
+
+
+<!-- JUDUL HALAMAN -->
+
+<div class="page-header">
+
+    <div class="dashboard-heading">
+
+        <h2>Data Mahasiswa</h2>
+
+        <p>
+            Kelola informasi mahasiswa yang terdaftar
+            sebagai peminjam alat praktikum.
+        </p>
+
+    </div>
+
+    <button
+        type="button"
+        class="btn btn-primary"
+        onclick="bukaTambah()">
+
+        <i data-lucide="plus"></i>
+
+        Tambah Mahasiswa
+
+    </button>
+
+</div>
+
+
+<!-- TABEL MAHASISWA -->
+
+<div class="table-card">
+
+    <div class="table-header">
+
+        <div>
+
+            <h3>Daftar Mahasiswa</h3>
+
+            <p>
+                Total {{ total_mahasiswa }} mahasiswa terdaftar
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <!-- PENCARIAN DAN FILTER -->
+
+    <div class="table-toolbar">
+
+        <div class="search-box">
+
+            <i data-lucide="search"></i>
+
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="Cari nama atau NIM mahasiswa..."
+                aria-label="Cari mahasiswa">
+
+        </div>
+
+
+        <div class="filter-group">
+
+            <select
+                id="filterSelect"
+                class="filter-select"
+                aria-label="Filter jurusan">
+
+                <option value="">
+                    Semua Jurusan
+                </option>
+
+                {% for jurusan in daftar_jurusan %}
+
+                <option value="{{ jurusan }}">
+                    {{ jurusan }}
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+    </div>
+
+
+    <!-- ISI TABEL -->
+
+    <div class="table-responsive">
+
+        <table class="data-table" id="dataTable">
+
+            <thead>
+
+                <tr>
+                    <th>No.</th>
+                    <th>NIM</th>
+                    <th>Nama Mahasiswa</th>
+                    <th>Jurusan</th>
+                    <th>Angkatan</th>
+                    <th>Aksi</th>
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                {% for mhs in mahasiswa %}
+
+                <tr data-filter="{{ mhs.jurusan }}">
+
+                    <td>{{ loop.index }}</td>
+
+                    <td>{{ mhs.nim }}</td>
+
+                    <td>
+
+                        <div class="student-name">
+
+                            <div class="student-avatar">
+
+                                {{ mhs.nama[:1] | upper }}
+
+                            </div>
+
+                            <span>{{ mhs.nama }}</span>
+
+                        </div>
+
+                    </td>
+
+                    <td>{{ mhs.jurusan }}</td>
+
+                    <td>{{ mhs.angkatan }}</td>
+
+
+                    <td>
+
+                        <div class="action-buttons">
+
+                            <!-- TOMBOL EDIT -->
+
+                            <button
+                                type="button"
+                                class="btn-icon edit"
+                                title="Edit mahasiswa"
+                                aria-label="Edit {{ mhs.nama }}"
+                                data-id="{{ mhs._id }}"
+                                data-nama="{{ mhs.nama }}"
+                                data-nim="{{ mhs.nim }}"
+                                data-jurusan="{{ mhs.jurusan }}"
+                                data-angkatan="{{ mhs.angkatan }}"
+                                onclick="bukaEdit(this)">
+
+                                <i data-lucide="pencil"></i>
+
+                            </button>
+
+
+                            <!-- TOMBOL HAPUS -->
+
+                            <form
+                                action="{{ url_for('hapus_mahasiswa', id=mhs._id) }}"
+                                method="POST"
+                                class="delete-form"
+                                data-nama="{{ mhs.nama }}">
+
+                                <input
+                                    type="hidden"
+                                    name="csrf_token"
+                                    value="{{ csrf_token }}">
+
+                                <button
+                                    type="submit"
+                                    class="btn-icon delete"
+                                    title="Hapus mahasiswa"
+                                    aria-label="Hapus {{ mhs.nama }}">
+
+                                    <i data-lucide="trash-2"></i>
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- JUMLAH DATA -->
+
+    <div class="table-footer">
+
+        <span id="resultCount">
+
+            Menampilkan {{ total_mahasiswa }}
+            dari {{ total_mahasiswa }} data
+
+        </span>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     MODAL TAMBAH DAN EDIT MAHASISWA
+====================================== -->
+
+<dialog
+    class="modal"
+    id="modalMahasiswa"
+    aria-labelledby="modalTitle">
+
+    <div class="modal-content">
+
+
+        <!-- HEADER MODAL -->
+
+        <div class="modal-header">
+
+            <div>
+
+                <h3 id="modalTitle">
+                    Tambah Mahasiswa
+                </h3>
+
+                <p id="modalDescription">
+                    Lengkapi informasi mahasiswa.
+                </p>
+
+            </div>
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="tutupModal()"
+                aria-label="Tutup formulir">
+
+                <i data-lucide="x"></i>
+
+            </button>
+
+        </div>
+
+
+        <!-- FORM MAHASISWA -->
+
+        <form
+            id="formMahasiswa"
+            method="POST"
+            action="{{ url_for('tambah_mahasiswa') }}">
+
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token }}">
+
+
+            <div class="modal-body">
+
+
+                <!-- NIM -->
+
+                <div class="form-group">
+
+                    <label for="nim">
+                        NIM
+                        <span class="required">*</span>
+                    </label>
+
+                    <input
+                        type="text"
+                        id="nim"
+                        name="nim"
+                        class="form-control"
+                        placeholder="Masukkan NIM mahasiswa"
+                        inputmode="numeric"
+                        pattern="[0-9]+"
+                        maxlength="20"
+                        required>
+
+                </div>
+
+
+                <!-- NAMA -->
+
+                <div class="form-group">
+
+                    <label for="nama">
+                        Nama Mahasiswa
+                        <span class="required">*</span>
+                    </label>
+
+                    <input
+                        type="text"
+                        id="nama"
+                        name="nama"
+                        class="form-control"
+                        placeholder="Masukkan nama lengkap"
+                        maxlength="100"
+                        required>
+
+                </div>
+
+
+                <!-- JURUSAN -->
+
+                <div class="form-group">
+
+                    <label for="jurusan">
+                        Jurusan
+                        <span class="required">*</span>
+                    </label>
+
+                    <select
+                        id="jurusan"
+                        name="jurusan"
+                        class="form-control"
+                        required>
+
+                        <option value="">
+                            Pilih jurusan
+                        </option>
+
+                        {% for jurusan in daftar_jurusan %}
+
+                        <option value="{{ jurusan }}">
+                            {{ jurusan }}
+                        </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <!-- ANGKATAN -->
+
+                <div class="form-group">
+
+                    <label for="angkatan">
+                        Tahun Angkatan
+                        <span class="required">*</span>
+                    </label>
+
+                    <input
+                        type="number"
+                        id="angkatan"
+                        name="angkatan"
+                        class="form-control"
+                        placeholder="Contoh: 2026"
+                        min="2000"
+                        max="{{ tahun_sekarang }}"
+                        required>
+
+                </div>
+
+            </div>
+
+
+            <!-- FOOTER MODAL -->
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-secondary"
+                    onclick="tutupModal()">
+
+                    Batal
+
+                </button>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary">
+
+                    <i data-lucide="save"></i>
+
+                    <span id="submitText">
+                        Simpan Data
+                    </span>
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</dialog>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+    const modalMahasiswa = document.getElementById(
+        "modalMahasiswa"
+    );
+
+    const formMahasiswa = document.getElementById(
+        "formMahasiswa"
+    );
+
+
+    // MEMBUKA FORM TAMBAH
+
+    function bukaTambah() {
+
+        formMahasiswa.reset();
+
+        formMahasiswa.action =
+            "{{ url_for('tambah_mahasiswa') }}";
+
+        document.getElementById("modalTitle")
+            .textContent = "Tambah Mahasiswa";
+
+        document.getElementById("modalDescription")
+            .textContent = "Lengkapi informasi mahasiswa baru.";
+
+        document.getElementById("submitText")
+            .textContent = "Simpan Data";
+
+        document.getElementById("nim").readOnly = false;
+
+        modalMahasiswa.showModal();
+
+        document.getElementById("nim").focus();
+
+    }
+
+
+    // MEMBUKA FORM EDIT
+
+    function bukaEdit(button) {
+
+        const data = button.dataset;
+
+        formMahasiswa.action =
+            "/mahasiswa/edit/" + data.id;
+
+        document.getElementById("modalTitle")
+            .textContent = "Edit Mahasiswa";
+
+        document.getElementById("modalDescription")
+            .textContent = "Perbarui informasi mahasiswa.";
+
+        document.getElementById("submitText")
+            .textContent = "Simpan Perubahan";
+
+
+        document.getElementById("nim").value =
+            data.nim;
+
+        document.getElementById("nama").value =
+            data.nama;
+
+        document.getElementById("jurusan").value =
+            data.jurusan;
+
+        document.getElementById("angkatan").value =
+            data.angkatan;
+
+
+        document.getElementById("nim").readOnly = true;
+
+        modalMahasiswa.showModal();
+
+        document.getElementById("nama").focus();
+
+    }
+
+
+    // MENUTUP MODAL
+
+    function tutupModal() {
+
+        modalMahasiswa.close();
+
+        formMahasiswa.reset();
+
+    }
+
+
+    // MENUTUP MODAL SAAT AREA LUAR DIKLIK
+
+    modalMahasiswa.addEventListener("click", function (event) {
+
+        if (event.target === modalMahasiswa) {
+
+            tutupModal();
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}
